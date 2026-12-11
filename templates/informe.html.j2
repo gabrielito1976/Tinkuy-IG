@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>{{ cfg.titulo_informe }}</title>
+<style>
+  :root { --primario: {{ cfg.color_primario }}; --acento: {{ cfg.color_acento }}; }
+  * { box-sizing: border-box; }
+  body { font-family: {{ cfg.fuente }}; color: #1b1b1b; line-height: 1.5; max-width: 980px; margin: 0 auto; padding: 24px; font-size: 14px; }
+  header { display: flex; align-items: center; gap: 18px; border-bottom: 3px solid var(--primario); padding-bottom: 14px; margin-bottom: 18px; }
+  header img { max-height: 70px; }
+  header .org { font-size: 13px; color: #444; }
+  h1 { color: var(--primario); font-size: 24px; margin: 4px 0; }
+  h2 { color: var(--primario); font-size: 17px; border-bottom: 1px solid var(--acento); padding-bottom: 3px; margin-top: 28px; }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 12.5px; }
+  th, td { border: 1px solid #ccc; padding: 5px 8px; text-align: left; vertical-align: top; }
+  th { background: var(--primario); color: #fff; }
+  td.k { background: #f3f3f3; width: 28%; font-weight: bold; }
+  .hash, code { font-family: Consolas, monospace; font-size: 11px; word-break: break-all; }
+  .shot img { max-width: 100%; border: 1px solid #bbb; }
+  .thumbs { display: flex; flex-wrap: wrap; gap: 10px; }
+  .thumbs figure { margin: 0; width: 30%; font-size: 11px; page-break-inside: avoid; }
+  .thumbs img { max-width: 100%; border: 1px solid #bbb; }
+  .aviso { border-left: 4px solid var(--acento); background: #faf6ee; padding: 8px 12px; }
+  .firma { margin-top: 60px; text-align: center; }
+  .firma div { display: inline-block; border-top: 1px solid #000; padding-top: 4px; min-width: 260px; }
+  footer { margin-top: 30px; font-size: 11px; color: #666; text-align: center; }
+  @media print { .pie-html { display: none; } body { padding: 0; } a { color: inherit; text-decoration: none; } h2 { page-break-after: avoid; } tr { page-break-inside: avoid; } }
+</style>
+</head>
+<body>
+<header>
+  {% if logo %}<img src="{{ logo }}" alt="logo">{% endif %}
+  <div>
+    {% if cfg.organismo or cfg.dependencia %}<div class="org">{{ cfg.organismo }}{% if cfg.organismo and cfg.dependencia %} — {% endif %}{{ cfg.dependencia }}</div>{% endif %}
+    <h1>{{ cfg.titulo_informe }}</h1>
+    {% if cfg.expediente %}<div><strong>Expediente:</strong> {{ cfg.expediente }}</div>{% endif %}
+  </div>
+</header>
+
+<p>{{ cfg.texto_introductorio }}</p>
+
+<h2>1. Datos de la adquisición</h2>
+<table>
+  <tr><td class="k">URL solicitada</td><td>{{ m.url_solicitada }}</td></tr>
+  <tr><td class="k">URL final</td><td>{{ m.url_final }}</td></tr>
+  <tr><td class="k">Título de la página</td><td>{{ m.titulo_pagina }}</td></tr>
+  <tr><td class="k">Inicio (UTC)</td><td>{{ m.inicio_utc }}</td></tr>
+  <tr><td class="k">Inicio (hora local)</td><td>{{ m.inicio_local }}</td></tr>
+  <tr><td class="k">Fin (UTC)</td><td>{{ m.fin_utc }}</td></tr>
+  <tr><td class="k">Sesión autenticada</td><td>{{ "Sí" if m.sesion_autenticada else "No" }}</td></tr>
+  <tr><td class="k">Operador</td><td>{{ cfg.operador }}</td></tr>
+</table>
+
+<h2>2. Entorno técnico</h2>
+<table>
+  <tr><td class="k">Herramienta</td><td>{{ m.herramienta }}</td></tr>
+  <tr><td class="k">Navegador (User-Agent)</td><td>{{ m.user_agent }}</td></tr>
+  <tr><td class="k">Playwright / Python</td><td>{{ m.version_playwright }} / {{ m.python }}</td></tr>
+  <tr><td class="k">Sistema / equipo</td><td>{{ m.sistema }} — {{ m.equipo }}</td></tr>
+  <tr><td class="k">Control de reloj</td><td>
+    {% if m.ntp.error %}No disponible ({{ m.ntp.error }})
+    {% else %}{{ m.ntp.metodo }} — {{ m.ntp.servidor }}: diferencia {{ m.ntp.diferencia_segundos }} s
+    (hora del servidor menos hora del equipo; RTT {{ m.ntp.rtt_segundos }} s){% endif %}
+    {% if m.ntp.intentos_fallidos %}<br><small>Intentos sin respuesta: {{ m.ntp.intentos_fallidos | join("; ") }}</small>{% endif %}</td></tr>
+  <tr><td class="k">IP pública del equipo</td><td>{{ m.red.ip_publica or m.red.ip_publica_error }}</td></tr>
+  <tr><td class="k">Resolución DNS de {{ m.red.host }}</td><td>{{ (m.red.dns | join(", ")) if m.red.dns else m.red.dns_error }}</td></tr>
+  {% if m.red.tls %}
+  <tr><td class="k">Certificado TLS</td><td>{{ m.red.tls.sujeto }}<br>Emisor: {{ m.red.tls.emisor }}<br>
+    Vigencia: {{ m.red.tls.valido_desde }} a {{ m.red.tls.valido_hasta }} — {{ m.red.tls.version }}<br>
+    Huella SHA-256: <span class="hash">{{ m.red.tls.huella_sha256 }}</span></td></tr>
+  {% endif %}
+</table>
+
+<h2>3. Captura de pantalla</h2>
+<div class="shot"><img src="{{ screenshot }}" alt="Captura de pantalla"></div>
+<p>Archivos asociados: <a href="visor_publicacion.html">visor de la publicación</a>, <a href="pagina_renderizada.html">DOM crudo</a>, <a href="publicacion.pdf">PDF de la página</a>, <a href="texto_visible.txt">texto visible</a>.</p>
+
+
+{% if m.carrusel_detalle %}
+<h2>3.1 Diapositivas del carrusel ({{ m.carrusel_detalle|length }})</h2>
+<div class="thumbs">
+  {% for d in m.carrusel_detalle %}<figure><img src="{{ d.imagen or d.captura }}" alt=""><figcaption>Diapositiva {{ d.n }} ({{ d.tipo }}) — {{ d.video or d.imagen or d.captura }}</figcaption></figure>{% endfor %}
+</div>
+{% endif %}
+
+{% if m.videos or m.grabacion %}
+<h2>3.2 Video</h2>
+{% if m.videos %}
+<table>
+  <tr><th>Archivo</th><th>Bytes</th><th>Fragmentos</th><th>Estado del ensamblado</th></tr>
+  {% for v in m.videos %}<tr><td>{{ v.archivo }}</td><td>{{ v.bytes }}</td><td>{{ v.fragmentos }}</td><td>{{ v.estado }}</td></tr>{% endfor %}
+</table>
+{% endif %}
+{% if m.grabacion %}<p>Se adjunta además la grabación de pantalla de la sesión de captura: <a href="{{ m.grabacion }}">{{ m.grabacion }}</a>.</p>{% endif %}
+{% endif %}
+
+{% if thumbs %}
+<h2>4. Imágenes recuperadas</h2>
+<div class="thumbs">
+  {% for t in thumbs %}
+  <figure><img src="{{ t.archivo }}" alt=""><figcaption>{{ t.archivo }}<br>{{ t.bytes }} bytes</figcaption></figure>
+  {% endfor %}
+</div>
+{% endif %}
+
+<h2>5. Archivos obtenidos y valores hash (SHA-256)</h2>
+<table>
+  <tr><th>Archivo</th><th>Descripción</th><th>Bytes</th><th>SHA-256</th></tr>
+  {% for f in files %}
+  <tr><td>{{ f.ruta }}</td><td>{{ f.descripcion }}</td><td>{{ f.bytes }}</td><td class="hash">{{ f.sha256 }}</td></tr>
+  {% endfor %}
+</table>
+<p><strong>SHA-256 del manifiesto (manifest.json):</strong><br><span class="hash">{{ manifest_sha }}</span></p>
+
+<h2>6. Registro cronológico de acciones</h2>
+<table>
+  <tr><th>Fecha y hora (UTC)</th><th>Acción</th></tr>
+  {% for e in log %}<tr><td>{{ e.utc }}</td><td>{{ e.accion }}</td></tr>{% endfor %}
+</table>
+
+<h2>7. Aclaraciones</h2>
+<div class="aviso">{{ cfg.texto_aclaraciones }}
+{% if m.sesion_autenticada %}<br>La adquisición se realizó con una sesión autenticada iniciada manualmente por el operador; la herramienta no maneja ni almacena credenciales.{% endif %}
+<br>El archivo <code>evidencia.har</code> contiene cookies y tokens de sesión y debe resguardarse como archivo sellado; para anexar al expediente corresponde usar <code>evidencia_sanitizada.har</code>.</div>
+
+<div class="firma"><div>{{ cfg.operador }}<br>{{ cfg.cargo_operador }}</div></div>
+{% if cfg.pie %}<footer class="pie-html">{{ cfg.pie }}</footer>{% endif %}
+</body>
+</html>

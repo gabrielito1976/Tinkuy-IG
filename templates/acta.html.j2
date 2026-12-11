@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Acta de adquisición</title>
+<style>
+  :root { --primario: {{ cfg.color_primario }}; --acento: {{ cfg.color_acento }}; }
+  body { font-family: {{ cfg.fuente }}; color: #1b1b1b; line-height: 1.6; max-width: 900px; margin: 0 auto; padding: 24px; font-size: 14px; }
+  header { text-align: center; border-bottom: 3px solid var(--primario); margin-bottom: 18px; padding-bottom: 10px; }
+  header img { max-height: 70px; }
+  h1 { color: var(--primario); font-size: 22px; margin: 6px 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; margin: 10px 0; }
+  th, td { border: 1px solid #ccc; padding: 4px 7px; text-align: left; vertical-align: top; }
+  th { background: var(--primario); color: #fff; }
+  .hash { font-family: Consolas, monospace; font-size: 10.5px; word-break: break-all; }
+  .firma { margin-top: 70px; text-align: center; }
+  .firma div { display: inline-block; border-top: 1px solid #000; padding-top: 4px; min-width: 260px; }
+  footer { margin-top: 30px; font-size: 11px; color: #666; text-align: center; }
+  @media print { .pie-html { display: none; } body { padding: 0; } tr { page-break-inside: avoid; } }
+</style>
+</head>
+<body>
+<header>
+  {% if logo %}<img src="{{ logo }}" alt="logo"><br>{% endif %}
+  {% if cfg.organismo or cfg.dependencia %}<div>{{ cfg.organismo }}{% if cfg.organismo and cfg.dependencia %} — {% endif %}{{ cfg.dependencia }}</div>{% endif %}
+  <h1>ACTA DE ADQUISICIÓN DE CONTENIDO WEB</h1>
+  {% if cfg.expediente %}<div>Expediente: {{ cfg.expediente }}</div>{% endif %}
+</header>
+
+<p>En {{ cfg.lugar or "[lugar]" }}, siendo las {{ m.inicio_local }} (hora local; {{ m.inicio_utc }} UTC),
+el/la suscripto/a {{ cfg.operador or "[nombre del operador]" }}, {{ cfg.cargo_operador }}, procede a adquirir el contenido
+disponible en la dirección <strong>{{ m.url_solicitada }}</strong>, utilizando el equipo «{{ m.equipo }}»
+({{ m.sistema }}) y la herramienta {{ m.herramienta }}, mediante un navegador Chromium controlado de forma automatizada
+{% if m.sesion_autenticada %}con sesión autenticada iniciada manualmente por el operador{% else %}sin sesión autenticada{% endif %}.</p>
+
+<p>Se obtuvieron los siguientes elementos, cuya integridad se garantiza mediante la función hash SHA-256:</p>
+<table>
+  <tr><th>Archivo</th><th>Descripción</th><th>SHA-256</th></tr>
+  {% for f in files %}
+  <tr><td>{{ f.ruta }}</td><td>{{ f.descripcion }}</td><td class="hash">{{ f.sha256 }}</td></tr>
+  {% endfor %}
+</table>
+
+<p>El valor SHA-256 del manifiesto de la adquisición (<em>manifest.json</em>), que contiene los valores hash de todos los
+elementos obtenidos, es:</p>
+<p class="hash"><strong>{{ manifest_sha }}</strong></p>
+
+<p>{{ cfg.texto_aclaraciones }}</p>
+<p>Finalizada la adquisición a las {{ m.fin_utc }} UTC, se deja constancia de lo actuado.</p>
+
+<div class="firma"><div>{{ cfg.operador }}<br>{{ cfg.cargo_operador }}</div></div>
+{% if cfg.pie %}<footer class="pie-html">{{ cfg.pie }}</footer>{% endif %}
+</body>
+</html>
